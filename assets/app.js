@@ -14,6 +14,7 @@
   let lockTimers = [];
   let slotEls = [];
   let lockedFlags = [];
+  let spinPool = [];
   let lastTickAt = 0;
 
   /* ---------------- 渲染 ---------------- */
@@ -171,7 +172,8 @@
   /* ---------------- 抽奖过程 ---------------- */
 
   function randomEmployee() {
-    const emps = S().employees;
+    // 滚动画面只出现本轮真正有资格的人（排除不参与、已中奖、为其他奖项锁定的人）
+    const emps = spinPool.length ? spinPool : S().employees;
     return emps[(Math.random() * emps.length) | 0];
   }
 
@@ -224,7 +226,8 @@
     const remaining = p.qty - Store.prizeWonCount(p.id);
     if (remaining <= 0) { UI.toast('该奖项已抽完', 'error'); renderAll(); return; }
 
-    const poolSize = Store.candidatePool(p.id).length;
+    spinPool = Store.candidatePool(p.id);
+    const poolSize = spinPool.length;
     if (poolSize <= 0) { UI.toast('可参与人员不足，可能都已中奖', 'error'); return; }
 
     const n = Math.max(1, Math.min(p.perRound || 1, remaining, poolSize));

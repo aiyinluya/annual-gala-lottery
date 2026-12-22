@@ -260,6 +260,10 @@
     const maxRound = Math.max(...state.winners.map((w) => w.round));
     const before = state.winners.length;
     state.winners = state.winners.filter((w) => w.round !== maxRound);
+    // 轮次序号回退到剩余记录的最大轮，避免撤销后再抽出现跳号
+    state.roundSeq = state.winners.length
+      ? Math.max(...state.winners.map((w) => w.round))
+      : 0;
     save();
     return before - state.winners.length;
   }
