@@ -781,6 +781,16 @@ select.input option { background: #17143a; color: var(--text); }
 .switch input:checked + span { background: linear-gradient(135deg, var(--gold-strong), var(--gold-deep)); }
 .switch input:checked + span::before { transform: translateX(21px); }
 
+.backup-card h3 { margin: 0; color: var(--gold-strong); font-size: 17px; }
+.backup-card > p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; }
+.backup-summary {
+  font-size: 13px; color: var(--text);
+  background: rgba(255,255,255,.04);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px; padding: 10px 14px;
+}
+.backup-card .head-actions { margin-top: -4px; }
+
 .danger-card {
   margin-top: 24px;
   border: 1px solid rgba(229,72,77,.3);

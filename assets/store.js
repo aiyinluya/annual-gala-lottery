@@ -60,22 +60,31 @@
   let state = load();
   const listeners = [];
 
+  // 把任意来源（本地存储 / 备份文件）的数据补齐字段、纠正类型，避免脏数据导致白屏
+  function normalizeState(parsed) {
+    const base = buildDefaultState();
+    const src = parsed && typeof parsed === 'object' ? parsed : {};
+    const merged = Object.assign({}, base, src);
+    merged.fixed = Object.assign({}, base.fixed, src.fixed || {});
+    if (!Array.isArray(merged.employees)) merged.employees = [];
+    // 旧版本数据没有 active 字段，默认全部参与
+    merged.employees = merged.employees.map((e) => Object.assign({ active: true }, e, {
+      active: e.active === false ? false : true
+    }));
+    if (!Array.isArray(merged.prizes)) merged.prizes = [];
+    if (!Array.isArray(merged.winners)) merged.winners = [];
+    if (!Number.isFinite(merged.roundSeq) || merged.roundSeq < 0) {
+      merged.roundSeq = merged.winners.reduce((m, w) => Math.max(m, Number(w.round) || 0), 0);
+    }
+    if (typeof merged.title !== 'string' || !merged.title.trim()) merged.title = base.title;
+    return merged;
+  }
+
   function load() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return buildDefaultState();
-      const parsed = JSON.parse(raw);
-      const base = buildDefaultState();
-      const merged = Object.assign({}, base, parsed);
-      merged.fixed = Object.assign({}, base.fixed, parsed.fixed || {});
-      if (!Array.isArray(merged.employees)) merged.employees = [];
-      // 旧版本数据没有 active 字段，默认全部参与
-      merged.employees = merged.employees.map((e) => Object.assign({ active: true }, e, {
-        active: e.active === false ? false : true
-      }));
-      if (!Array.isArray(merged.prizes)) merged.prizes = [];
-      if (!Array.isArray(merged.winners)) merged.winners = [];
-      return merged;
+      return normalizeState(JSON.parse(raw));
     } catch (e) {
       console.warn('读取本地数据失败，使用示例数据', e);
       return buildDefaultState();
@@ -677,9 +686,8 @@
 
   /* ---------------- 导出 ---------------- */
 
-  function exportWinners() {
-    if (!state.winners.length) throw new Error('还没有中奖记录');
-    const data = state.winners
+  function winnerExportRows() {
+    return state.winners
       .slice()
       .sort((a, b) => a.round - b.round || a.time.localeCompare(b.time))
       .map((w, i) => ({
@@ -690,15 +698,101 @@
         '奖品': w.prizeName,
         '姓名': w.empName,
         '工号': w.empNo,
-        '部门': w.dept
+        '部门': w.dept,
+        '领取签字': '',
+        '备注': ''
       }));
-    const ws = XLSX.utils.json_to_sheet(data);
-    ws['!cols'] = [{ wch: 6 }, { wch: 6 }, { wch: 20 }, { wch: 10 }, { wch: 26 }, { wch: 12 }, { wch: 14 }, { wch: 16 }];
+  }
+
+  // 单独构建工作表，便于自动化校验列结构
+  function buildWinnerWorkbook() {
+    const rows = winnerExportRows();
+    if (!rows.length) throw new Error('还没有中奖记录');
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws['!cols'] = [
+      { wch: 6 }, { wch: 6 }, { wch: 20 }, { wch: 10 }, { wch: 26 },
+      { wch: 12 }, { wch: 14 }, { wch: 16 }, { wch: 14 }, { wch: 18 }
+    ];
+    // 冻结表头并开启筛选，方便行政现场打印/核对
+    ws['!views'] = [{ state: 'frozen', ySplit: 1 }];
+    ws['!autofilter'] = {
+      ref: XLSX.utils.encode_range({
+        s: { r: 0, c: 0 },
+        e: { r: rows.length, c: 9 }
+      })
+    };
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, '中奖名单');
+    return wb;
+  }
+
+  function timestampName() {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
-    XLSX.writeFile(wb, `中奖名单_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.xlsx`);
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+  }
+
+  function exportWinners() {
+    const wb = buildWinnerWorkbook();
+    XLSX.writeFile(wb, `中奖名单_${timestampName()}.xlsx`);
+  }
+
+  /* ---------------- 备份 / 恢复 ---------------- */
+
+  function buildBackup() {
+    return {
+      app: 'annual-gala-lottery',
+      version: 1,
+      exportedAt: nowText(),
+      state: clone(state)
+    };
+  }
+
+  function exportBackup() {
+    const payload = JSON.stringify(buildBackup(), null, 2);
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `年会抽奖备份_${timestampName()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // 解析并校验备份文本，返回规范化后的状态；不直接覆盖当前数据
+  function parseBackup(text) {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      throw new Error('文件不是有效的备份（JSON 解析失败）');
+    }
+    // 兼容两种格式：{app,state} 包装格式，或直接导出的 state
+    const payload = data && data.app === 'annual-gala-lottery' && data.state ? data.state : data;
+    if (!payload || typeof payload !== 'object') {
+      throw new Error('备份内容为空或格式不正确');
+    }
+    if (!Array.isArray(payload.employees) && !Array.isArray(payload.prizes) && !Array.isArray(payload.winners)) {
+      throw new Error('备份中缺少员工、奖品或中奖记录数据');
+    }
+    return normalizeState(payload);
+  }
+
+  // 覆盖式恢复，返回数据摘要；持久化失败时明确告知
+  function importBackupText(text) {
+    const next = parseBackup(text);
+    state = next;
+    const saved = saveNow();
+    emit();
+    return {
+      saved,
+      title: next.title,
+      employees: next.employees.length,
+      prizes: next.prizes.length,
+      winners: next.winners.length
+    };
   }
 
   window.Store = {
@@ -709,6 +803,8 @@
     drawRound, pickBagPrize, undoLastRound, resetWinners,
     upsertEmployee, setEmployeeActive, deleteEmployee, addPrize, deletePrize,
     updateSettings, saveFixed,
-    importEmployees, importPrizes, exportWinners
+    importEmployees, importPrizes, exportWinners,
+    buildWinnerWorkbook, winnerExportRows,
+    buildBackup, exportBackup, parseBackup, importBackupText
   };
 })();

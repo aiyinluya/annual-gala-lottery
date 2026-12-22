@@ -293,6 +293,10 @@
     $('set-mode').value = s.mode;
     $('set-exclude').checked = !!s.excludeWon;
     $('set-sound').checked = !!s.sound;
+    const sum = $('backup-summary');
+    if (sum) {
+      sum.textContent = `当前数据：员工 ${s.employees.length} 人 · 奖品 ${s.prizes.length} 项 · 中奖记录 ${s.winners.length} 条`;
+    }
   }
 
   function bindSettings() {
@@ -333,6 +337,55 @@
         renderAll();
         UI.toast('已恢复为内置示例数据', 'success');
       }
+    });
+
+    $('btn-backup-export').addEventListener('click', () => {
+      try {
+        Store.exportBackup();
+        UI.toast('备份文件已导出，请妥善保存', 'success');
+      } catch (e) {
+        UI.toast('导出失败：' + e.message, 'error');
+      }
+    });
+
+    const fileBackup = $('file-backup');
+    $('btn-backup-import').addEventListener('click', () => fileBackup.click());
+    fileBackup.addEventListener('change', () => {
+      const file = fileBackup.files && fileBackup.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const text = String(reader.result || '');
+        let preview;
+        try {
+          preview = Store.parseBackup(text);
+        } catch (e) {
+          UI.toast(e.message, 'error');
+          fileBackup.value = '';
+          return;
+        }
+        const ok = await UI.confirm({
+          title: '恢复备份将覆盖当前数据',
+          text: `备份包含员工 ${preview.employees.length} 人、奖品 ${preview.prizes.length} 项、中奖记录 ${preview.winners.length} 条。当前全部数据会被替换，建议先导出当前备份。确定恢复？`,
+          danger: true,
+          okText: '覆盖恢复'
+        });
+        if (!ok) { fileBackup.value = ''; return; }
+        try {
+          const r = Store.importBackupText(text);
+          renderAll();
+          UI.toast(r.saved ? '备份已恢复' : '备份已载入，但浏览器持久化失败，请立即导出备份留档', r.saved ? 'success' : 'error');
+        } catch (e) {
+          UI.toast(e.message, 'error');
+        } finally {
+          fileBackup.value = '';
+        }
+      };
+      reader.onerror = () => {
+        UI.toast('读取文件失败，请重试', 'error');
+        fileBackup.value = '';
+      };
+      reader.readAsText(file);
     });
   }
 
