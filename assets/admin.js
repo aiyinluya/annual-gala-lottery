@@ -106,13 +106,40 @@
   /* ---------------- 员工 ---------------- */
 
   let empKeyword = '';
+
+  // 姓名/部门的全拼与首字母缓存，避免每次按键重复转换
+  const pyCache = new Map();
+  function empPinyin(e) {
+    const key = `${e.id}|${e.name}|${e.dept}`;
+    let py = pyCache.get(key);
+    if (py) return py;
+    let full = '', initial = '';
+    const text = `${e.name || ''}${e.dept || ''}`;
+    if (window.pinyinPro && text) {
+      try {
+        const clean = (arr) => arr.join('').replace(/[\s,]/g, '').toLowerCase();
+        full = clean(pinyinPro.pinyin(text, { toneType: 'none', type: 'array' }));
+        initial = clean(pinyinPro.pinyin(text, { pattern: 'first', toneType: 'none', type: 'array' }));
+      } catch (_) { /* 拼音库异常时退化为普通字段匹配 */ }
+    }
+    py = { full, initial };
+    pyCache.set(key, py);
+    return py;
+  }
+
+  function matchEmployee(e, terms) {
+    if (!terms.length) return true;
+    const py = empPinyin(e);
+    const hay = [e.name, e.empNo, e.dept, e.note, py.full, py.initial]
+      .map((v) => String(v || '').toLowerCase()).join(' ');
+    return terms.every((t) => hay.includes(t)); // 空格分隔的多个关键词需同时命中
+  }
+
   function renderEmployees() {
     const s = S();
     $('emp-count').textContent = s.employees.length;
-    const kw = empKeyword.trim().toLowerCase();
-    const list = s.employees.filter((e) =>
-      !kw || [e.name, e.empNo, e.dept].some((v) => String(v || '').toLowerCase().includes(kw))
-    );
+    const terms = empKeyword.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list = s.employees.filter((e) => matchEmployee(e, terms));
     const wonIds = new Set(s.winners.map((w) => w.empId));
     const tbody = $('emp-tbody');
     if (!list.length) {
@@ -135,31 +162,36 @@
       </tr>`;
     }).join('') +
       (list.length > 500 ? `<tr><td colspan="6" class="muted" style="text-align:center">仅显示前 500 条，可搜索筛选</td></tr>` : '');
-
-    tbody.querySelectorAll('button[data-act="del"]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const id = btn.closest('tr').dataset.id;
-        const emp = s.employees.find((x) => x.id === id);
-        if (await UI.confirm({ title: '删除员工', text: `确定删除「${emp ? emp.name : ''}」吗？`, danger: true })) {
-          Store.deleteEmployee(id);
-          renderAll();
-        }
-      });
-    });
-
-    tbody.querySelectorAll('button[data-act="toggle-elig"]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const id = btn.closest('tr').dataset.id;
-        const emp = s.employees.find((x) => x.id === id);
-        if (!emp) return;
-        Store.setEmployeeActive(id, emp.active === false);
-        renderAll();
-      });
-    });
   }
 
   function bindEmployees() {
     $('emp-search').addEventListener('input', (e) => { empKeyword = e.target.value; renderEmployees(); });
+
+    // 表格按钮用事件委托：列表每次重渲染也不丢点击
+    $('emp-tbody').addEventListener('click', async (ev) => {
+      const tr = ev.target.closest('tr[data-id]');
+      if (!tr) return;
+      const emp = S().employees.find((x) => x.id === tr.dataset.id);
+      if (!emp) return;
+
+      if (ev.target.closest('button[data-act="toggle-elig"]')) {
+        const toActive = emp.active === false;
+        Store.setEmployeeActive(emp.id, toActive); // 订阅会自动重渲染
+        UI.toast(
+          toActive ? `已恢复「${emp.name}」参与抽奖` : `已将「${emp.name}」设为不参与，不会进入任何奖池`,
+          'success'
+        );
+        return;
+      }
+
+      if (ev.target.closest('button[data-act="del"]')) {
+        if (await UI.confirm({ title: '删除员工', text: `确定删除「${emp.name}」吗？`, danger: true })) {
+          Store.deleteEmployee(emp.id);
+          renderAll();
+        }
+      }
+    });
+
     $('form-employee').addEventListener('submit', (e) => {
       e.preventDefault();
       const f = e.target;

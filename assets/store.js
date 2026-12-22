@@ -300,7 +300,8 @@
     const emp = state.employees.find((e) => e.id === id);
     if (!emp) return;
     emp.active = !!active;
-    save();
+    saveNow(); // 立即落盘，避免快速关闭页面时最后一次切换丢失
+    emit();
   }
 
   function deleteEmployee(id) {

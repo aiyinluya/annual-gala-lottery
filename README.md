@@ -12,6 +12,7 @@
 - **奖项管理**：按奖项逐轮抽取，或使用按权重出奖的随机福袋模式；每轮人数、奖品数量、权重均可配置。
 - **中奖记录**：自动保存，可导出 Excel，支持撤销上一轮、重置后重新演练、设置是否允许重复中奖。
 - **参与资格管理**：领导、工作人员、请假人员可标记为「不参与」，支持 Excel 批量导入和控制台一键切换，不进入任何奖池。
+- **员工检索**：支持姓名 / 工号 / 部门 / 备注，以及拼音全拼、首字母和空格多关键词模糊搜索。
 - **数据本地保存**：所有名单、奖品和中奖记录保存在浏览器 localStorage，刷新不丢失，不上传任何服务器。
 - **控制台**：右上角齿轮或 `Ctrl + Shift + A` 进入，支持名单 / 奖品增删改查、导入和抽奖设置。
 
@@ -54,7 +55,7 @@
 │  ├─ admin.js                控制台逻辑
 │  ├─ fx.js                   彩带与音效
 │  ├─ default-data.js         内置示例数据
-│  ├─ lib/                    SheetJS、JSZip（本地依赖）
+│  ├─ lib/                    SheetJS、JSZip、pinyin-pro（本地依赖，含许可证）
 │  └─ prizes/                 示例奖品图片
 ├─ templates/                 Excel 导入模板（含示例）
 ├─ tools/                     模板与示例数据生成脚本
@@ -69,7 +70,7 @@
 
 ## 技术栈
 
-原生 HTML / CSS / JavaScript，无构建步骤；Excel 解析使用 [SheetJS](https://sheetjs.com/) 与 [JSZip](https://stuk.github.io/jszip/)，音效由 WebAudio 实时合成。
+原生 HTML / CSS / JavaScript，无构建步骤；Excel 解析使用 [SheetJS](https://sheetjs.com/) 与 [JSZip](https://stuk.github.io/jszip/)，中文搜索使用 [pinyin-pro](https://github.com/zh-lx/pinyin-pro)（MIT），音效由 WebAudio 实时合成。
 
 ## License
 
