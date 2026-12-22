@@ -150,9 +150,9 @@
       const inactive = e.active === false;
       return `
       <tr data-id="${e.id}"${inactive ? ' class="row-inactive"' : ''}>
-        <td class="muted">${esc(e.empNo) || '—'}</td>
-        <td><b>${esc(e.name)}</b></td>
-        <td>${esc(e.dept) || '—'}</td>
+        <td class="muted" title="${esc(e.empNo)}">${esc(e.empNo) || '—'}</td>
+        <td title="${esc(e.name)}"><b>${esc(e.name)}</b></td>
+        <td title="${esc(e.dept)}">${esc(e.dept) || '—'}</td>
         <td>${wonIds.has(e.id) ? '<span class="tag-won">已中奖</span>' : '<span class="tag-idle">未中奖</span>'}</td>
         <td><button class="elig-toggle ${inactive ? 'off' : 'on'}" data-act="toggle-elig"
           title="${inactive ? '点击恢复为参与抽奖' : '点击设为不参与（领导/工作人员等）'}">
@@ -351,10 +351,10 @@
       <tr>
         <td class="muted">第 ${w.round} 轮</td>
         <td><b style="color:var(--gold)">${esc(w.level)}</b></td>
-        <td>${esc(w.prizeName)}</td>
-        <td><b>${esc(w.empName)}</b></td>
+        <td title="${esc(w.prizeName)}">${esc(w.prizeName)}</td>
+        <td title="${esc(w.empName)}"><b>${esc(w.empName)}</b></td>
         <td class="muted">${esc(w.empNo) || '—'}</td>
-        <td>${esc(w.dept) || '—'}</td>
+        <td title="${esc(w.dept)}">${esc(w.dept) || '—'}</td>
         <td class="muted">${esc(w.time)}</td>
       </tr>`).join('');
   }

@@ -7,6 +7,12 @@
   const $ = (id) => document.getElementById(id);
   const S = () => Store.state;
 
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   let currentPrizeId = null;
   let drawPrizeId = null;
   let phase = 'idle'; // idle | spinning | locking
@@ -43,9 +49,9 @@
       const done = won >= p.qty;
       const active = p.id === currentPrizeId;
       return `
-        <button class="prize-chip ${active ? 'active' : ''} ${done ? 'done' : ''}" data-id="${p.id}">
+        <button class="prize-chip ${active ? 'active' : ''} ${done ? 'done' : ''}" data-id="${esc(p.id)}">
           <span class="chip-dot"></span>
-          <span>${p.level}</span>
+          <span>${esc(p.level)}</span>
           <span class="chip-left">${won}/${p.qty}</span>
         </button>`;
     }).join('');
@@ -151,11 +157,11 @@
       const first = list[0];
       return `
         <div class="drawer-round">
-          <div class="drawer-round-title">第 ${r} 轮 · ${first.level} · ${first.prizeName}</div>
+          <div class="drawer-round-title">第 ${r} 轮 · ${esc(first.level)} · ${esc(first.prizeName)}</div>
           ${list.map((w) => `
             <div class="drawer-person">
-              <span>${w.empName}</span>
-              <span class="dp-dept">${w.dept || w.empNo || ''}</span>
+              <span>${esc(w.empName)}</span>
+              <span class="dp-dept">${esc(w.dept || w.empNo || '')}</span>
             </div>`).join('')}
         </div>`;
     }).join('');
@@ -371,8 +377,8 @@
     }
     $('wm-names').innerHTML = winners.map((w, i) => `
       <div class="wm-name-card" style="animation-delay:${i * 70}ms">
-        <div class="n">${w.empName}</div>
-        <div class="d">${w.dept || w.empNo || ''}</div>
+        <div class="n">${esc(w.empName)}</div>
+        <div class="d">${esc(w.dept || w.empNo || '')}</div>
       </div>`).join('');
     $('winner-modal').classList.add('show');
     FX.cannons();
@@ -479,11 +485,15 @@
   }
 
   function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
-    } else {
-      document.exitFullscreen && document.exitFullscreen();
-    }
+    try {
+      if (!document.fullscreenElement) {
+        const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      } else if (document.exitFullscreen) {
+        const p = document.exitFullscreen();
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (_) { /* 某些内嵌浏览器不支持全屏，忽略 */ }
   }
 
   /* ---------------- 路由 ---------------- */

@@ -97,7 +97,14 @@
   }
   function saveNow() {
     clearTimeout(saveTimer);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      console.error('保存失败（可能是图片过大或存储已满）', e);
+      if (window.UI) UI.toast('本地存储已满，本次修改可能无法保存，请减少奖品图片或导出记录后清理', 'error');
+      return false;
+    }
   }
 
   function emit() {
@@ -276,12 +283,20 @@
 
   /* ---------------- 员工 / 奖品维护 ---------------- */
 
+  function findEmployeeMatch(emp) {
+    // 工号是唯一标识：填了工号就只按工号匹配，避免同名不同人被合并；
+    // 只有工号为空时，才退化为按姓名匹配。
+    if (emp.empNo) {
+      return state.employees.find((e) => e.empNo === emp.empNo) || null;
+    }
+    if (emp.name) {
+      return state.employees.find((e) => e.name === emp.name) || null;
+    }
+    return null;
+  }
+
   function upsertEmployee(emp) {
-    const exist = state.employees.find((e) =>
-      (emp.empNo && e.empNo && e.empNo === emp.empNo) ||
-      (!emp.empNo && e.name === emp.name) ||
-      (emp.empNo && e.name === emp.name)
-    );
+    const exist = findEmployeeMatch(emp);
     if (exist) {
       exist.name = emp.name;
       exist.dept = emp.dept || exist.dept;
@@ -304,8 +319,9 @@
     const emp = state.employees.find((e) => e.id === id);
     if (!emp) return;
     emp.active = !!active;
-    saveNow(); // 立即落盘，避免快速关闭页面时最后一次切换丢失
+    const ok = saveNow(); // 立即落盘，避免快速关闭页面时最后一次切换丢失
     emit();
+    return ok;
   }
 
   function deleteEmployee(id) {
@@ -313,11 +329,21 @@
     save();
   }
 
+  function normalizePrize(p) {
+    const qty = Math.max(1, Math.floor(Number(p.qty)) || 1);
+    const perRound = Math.max(1, Math.floor(Number(p.perRound)) || 1);
+    let weight = Number(p.weight);
+    // 权重允许为 0（福袋中不被随机选中），但负数/NaN 回退为 1
+    if (!Number.isFinite(weight) || weight < 0) weight = 1;
+    return Object.assign({}, p, { qty, perRound, weight });
+  }
+
   function addPrize(p) {
-    state.prizes.push(Object.assign({
+    const base = {
       id: uid('prize'), level: '奖品', name: '', qty: 1, perRound: 1,
       weight: 1, image: '', desc: ''
-    }, p));
+    };
+    state.prizes.push(Object.assign(base, normalizePrize(p)));
     save();
   }
   function deletePrize(id) {
@@ -616,21 +642,26 @@
       const row = rows[r] || [];
       const name = String(row[cName] || '').trim();
       if (!name) continue;
-      const qty = Math.max(1, parseInt(row[cQty], 10) || 1);
+      const qtyParsed = parseInt(row[cQty], 10);
+      const qty = Number.isFinite(qtyParsed) && qtyParsed > 0 ? Math.floor(qtyParsed) : 1;
+      const perParsed = parseInt(row[cPer], 10);
+      const perRound = Number.isFinite(perParsed) && perParsed > 0 ? Math.floor(perParsed) : qty;
+      const weightParsed = parseFloat(row[cWeight]);
+      const weight = Number.isFinite(weightParsed) ? weightParsed : 1; // 0 是合法权重
       let img = imageMap[r] || '';
       if (!img && cUrl >= 0) img = String(row[cUrl] || '').trim();
       if (img && img.startsWith('data:')) img = await compressImage(img);
 
-      prizes.push({
+      prizes.push(normalizePrize({
         id: uid('prize'),
         level: cLevel >= 0 ? String(row[cLevel] || '').trim() || '奖品' : '奖品',
         name,
         qty,
-        perRound: Math.max(1, parseInt(row[cPer], 10) || qty),
-        weight: Math.max(0, parseFloat(row[cWeight]) || 1),
+        perRound,
+        weight,
         image: img,
         desc: cDesc >= 0 ? String(row[cDesc] || '').trim() : ''
-      });
+      }));
     }
     if (!prizes.length) throw new Error('没有解析到有效奖品行');
 
