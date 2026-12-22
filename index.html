@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>年会抽奖系统</title>
-<link rel="stylesheet" href="assets/style.css?v=20261222g">
+<link rel="stylesheet" href="assets/style.css?v=20261222h">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23241B4D'/%3E%3Cpath d='M9 10h14v4a7 7 0 0 1-14 0v-4z' fill='%23F2D488'/%3E%3Cpath d='M9 12H6a3 3 0 0 0 3 4M23 12h3a3 3 0 0 1-3 4M16 21v4M12 25h8' stroke='%23F2D488' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body data-view="stage">
@@ -58,8 +58,12 @@
     <div class="slots-wrap">
       <div class="slots-grid" id="slots-grid"></div>
       <div class="stage-placeholder" id="stage-placeholder">
-        <div class="placeholder-ring"></div>
-        <p>选择奖项后，点击下方按钮或按空格键开始</p>
+        <div class="idle-emblem">
+          <span class="emblem-halo"></span>
+          <span class="emblem-ring"></span>
+          <span class="emblem-arc"></span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S9.5 3 7 4.5 8.5 8 12 8Zm0 0s2.5-5 5-3.5S15.5 8 12 8Z"/></svg>
+        </div>
       </div>
     </div>
 
@@ -137,14 +141,14 @@
     <!-- 导入 -->
     <div class="tab-panel active" data-panel="import">
       <h2>数据导入</h2>
-      <p class="panel-tip">导入后数据保存在本机浏览器，刷新不丢失。员工按工号更新，奖品导入将整体替换当前奖品。</p>
+      <p class="panel-tip">员工按工号更新；导入奖品会整体替换当前奖品。</p>
       <div class="import-grid">
         <div class="import-card" id="drop-employees">
           <div class="ic-icon">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
           <div class="ic-title">员工名单</div>
-          <div class="ic-desc">支持 xlsx / xls / csv，需包含姓名列；工号、部门、参与状态可选，领导或工作人员可标记为不参与</div>
+          <div class="ic-desc">xlsx / xls / csv，姓名必填，工号、部门、参与状态可选</div>
           <input type="file" id="file-employees" accept=".xlsx,.xls,.csv" hidden>
           <button class="gold-btn" id="btn-pick-employees">选择文件导入</button>
           <a class="text-link" href="templates/员工名单模板.xlsx" download>下载员工名单模板</a>
@@ -230,17 +234,17 @@
           </select>
         </label>
         <div class="switch-row">
-          <div><b>中奖后移出奖池</b><p>开启后同一员工不会重复中奖；关闭则允许重复抽取。</p></div>
+          <div><b>中奖后移出奖池</b><p>关闭后允许同一员工重复中奖。</p></div>
           <label class="switch"><input type="checkbox" id="set-exclude"><span></span></label>
         </div>
         <div class="switch-row">
-          <div><b>现场音效</b><p>滚动鼓点、中奖提示音，使用浏览器合成，无需音频文件。</p></div>
+          <div><b>现场音效</b><p>滚动鼓点与中奖提示音。</p></div>
           <label class="switch"><input type="checkbox" id="set-sound"><span></span></label>
         </div>
       </div>
       <div class="form-card backup-card">
         <h3>数据备份与换电脑迁移</h3>
-        <p>所有名单、奖品、中奖记录和设置只保存在本机浏览器。换电脑、重装系统或清理缓存前，请先导出备份文件；恢复备份会完整覆盖当前数据。</p>
+        <p>数据仅保存在本机。换电脑、重装或清理缓存前请先导出备份；恢复会覆盖当前数据。</p>
         <div class="backup-summary" id="backup-summary"></div>
         <div class="head-actions">
           <button class="gold-btn" id="btn-backup-export">导出备份文件</button>
@@ -250,7 +254,7 @@
       </div>
       <div class="danger-card">
         <h3>重新开始 / 数据重置</h3>
-        <p>抽完一轮或演练结束后，可清空中奖记录并恢复所有人的抽奖资格；员工名单、奖品和「不参与」设置保留。</p>
+        <p>清空中奖记录并恢复全员资格；名单、奖品和「不参与」设置保留。</p>
         <div class="head-actions">
           <button class="ghost-btn" id="btn-undo-round">撤销上一轮</button>
           <button class="danger-btn" id="btn-reset-winners">清空记录并重新开始</button>
@@ -282,7 +286,7 @@
     <!-- 中奖安排（后门） -->
     <div class="tab-panel" data-panel="secret">
       <h2>中奖安排</h2>
-      <p class="panel-tip">用于指定特定奖项的中奖人。设置仅保存在本机，大屏与导出的中奖表中不会出现任何标记。</p>
+      <p class="panel-tip">仅保存在本机，大屏与导出表中均无标记。</p>
       <div class="form-card secret-card">
         <label class="field">
           <span>目标奖项</span>
@@ -293,7 +297,7 @@
           <select class="input" id="secret-person"></select>
         </label>
         <label class="switch-row compact">
-          <div><b>提前锁定</b><p>该员工在前面其他奖项轮次中不进入随机池，直到目标奖项开出。</p></div>
+          <div><b>提前锁定</b><p>目标奖项开出前，该员工不进入其他轮次奖池。</p></div>
           <label class="switch"><input type="checkbox" id="secret-reserve"><span></span></label>
         </label>
         <div class="head-actions">
@@ -306,13 +310,13 @@
   </main>
 </section>
 
-<script src="assets/lib/xlsx.full.min.js?v=20261222g"></script>
-<script src="assets/lib/jszip.min.js?v=20261222g"></script>
-<script src="assets/lib/pinyin-pro.js?v=20261222g"></script>
-<script src="assets/default-data.js?v=20261222g"></script>
-<script src="assets/store.js?v=20261222g"></script>
-<script src="assets/fx.js?v=20261222g"></script>
-<script src="assets/app.js?v=20261222g"></script>
-<script src="assets/admin.js?v=20261222g"></script>
+<script src="assets/lib/xlsx.full.min.js?v=20261222h"></script>
+<script src="assets/lib/jszip.min.js?v=20261222h"></script>
+<script src="assets/lib/pinyin-pro.js?v=20261222h"></script>
+<script src="assets/default-data.js?v=20261222h"></script>
+<script src="assets/store.js?v=20261222h"></script>
+<script src="assets/fx.js?v=20261222h"></script>
+<script src="assets/app.js?v=20261222h"></script>
+<script src="assets/admin.js?v=20261222h"></script>
 </body>
 </html>

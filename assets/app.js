@@ -149,9 +149,9 @@
     const fullyDrawn = S().prizes.length > 0 &&
       S().prizes.every((x) => Store.prizeWonCount(x.id) >= x.qty);
     if (phase === 'idle' && S().winners.length > 0 && fullyDrawn) {
-      hint.textContent = '全部奖项已抽完 · 如需重抽，到控制台「中奖记录」点「重新开始」';
+      hint.textContent = '全部奖项已抽完，可在控制台「中奖记录」重新开始';
     } else {
-      hint.textContent = '空格键 开始 / 停止';
+      hint.textContent = '';
     }
   }
 

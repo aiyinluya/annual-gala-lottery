@@ -434,30 +434,55 @@ img { display: block; }
   position: absolute;
   inset: 0;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-  color: var(--muted);
   pointer-events: none;
 }
-.placeholder-ring {
-  flex: 0 0 auto;
-  width: clamp(80px, min(9vw, 15vh), 140px);
-  height: clamp(80px, min(9vw, 15vh), 140px);
-  border-radius: 50%;
-  border: 2px dashed rgba(217, 189, 126, 0.38);
-  animation: spin 26s linear infinite;
+.idle-emblem {
   position: relative;
+  width: clamp(120px, min(12vw, 20vh), 196px);
+  height: clamp(120px, min(12vw, 20vh), 196px);
+  display: grid;
+  place-items: center;
+  color: var(--gold);
 }
-.placeholder-ring::after {
-  content: "";
-  position: absolute; inset: 14px;
+.emblem-halo {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(circle, rgba(217, 189, 126, 0.18) 0%, rgba(217, 189, 126, 0.05) 42%, transparent 68%);
+  animation: emblemBreath 4.6s ease-in-out infinite;
+}
+.emblem-ring {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
-  border: 1px solid rgba(217, 189, 126, 0.18);
+  border: 1px solid rgba(217, 189, 126, 0.2);
+}
+.emblem-arc {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 248deg, rgba(244, 227, 178, 0.9) 322deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation: spin 7s linear infinite;
+}
+.idle-emblem svg {
+  position: relative;
+  width: 40%;
+  height: 40%;
+  filter: drop-shadow(0 0 16px rgba(217, 189, 126, 0.45));
+  animation: emblemFloat 4.6s ease-in-out infinite;
+}
+@keyframes emblemBreath {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes emblemFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
-.stage-placeholder p { font-size: clamp(14px, 1.5vw, 19px); letter-spacing: 0.1em; }
 .slots-grid:not(:empty) + .stage-placeholder { display: none; }
 
 /* 操作按钮 */
@@ -522,6 +547,7 @@ img { display: block; }
 }
 .draw-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 .draw-hint { color: var(--muted-2); font-size: clamp(11px, 1.6vh, 13px); letter-spacing: 0.14em; }
+.draw-hint:empty { display: none; }
 
 /* ==================== 中奖抽屉 ==================== */
 
