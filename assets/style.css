@@ -349,14 +349,22 @@ img { display: block; }
   max-width: 1680px;
   margin: 0 auto;
   display: grid;
-  gap: clamp(10px, 1.6vh, 20px);
+  gap: clamp(12px, 1.8vh, 22px);
   grid-template-columns: repeat(auto-fit, minmax(clamp(170px, 15vw, 240px), 1fr));
   grid-auto-rows: minmax(0, 1fr);
   align-content: center;
   justify-items: stretch;
-  overflow: hidden;
+  /* 不裁切定格放大与外发光；扫光由 .slot 自身的 overflow:hidden 裁切 */
+  overflow: visible;
+  padding: clamp(10px, 2vh, 24px) clamp(8px, 1.4vw, 20px);
 }
-.slots-grid:has(.slot:only-child) { max-width: 760px; }
+/* 人少时按数量收敛宽度，避免姓名卡被拉成超宽横幅顶到屏幕边缘 */
+.slots-grid:has(.slot:only-child) { max-width: 720px; }
+.slots-grid:has(.slot:nth-child(2):last-child) { max-width: 1060px; }
+.slots-grid:has(.slot:nth-child(3):last-child) { max-width: 1180px; }
+.slots-grid:has(.slot:nth-child(4):last-child) { max-width: 1340px; }
+.slots-grid:has(.slot:nth-child(5):last-child),
+.slots-grid:has(.slot:nth-child(6):last-child) { max-width: 1480px; }
 
 .slot {
   position: relative;
@@ -399,11 +407,15 @@ img { display: block; }
 }
 .slot.locked::before { animation: shine 0.95s ease; }
 .slot-name {
+  max-width: 100%;
+  min-width: 0;
   font-size: clamp(21px, min(2.5vw, 4.4vh), 40px);
   font-weight: 900;
   letter-spacing: 0.05em;
   line-height: 1.1;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .slots-grid:has(.slot:only-child) .slot-name { font-size: clamp(34px, min(5vw, 8vh), 72px); }
 .slot.locked .slot-name {
@@ -421,8 +433,8 @@ img { display: block; }
 .slot.locked .slot-dept { color: rgba(244, 227, 178, 0.82); }
 
 @keyframes slotPop {
-  0% { transform: scale(0.92); }
-  55% { transform: scale(1.055); }
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.028); }
   100% { transform: scale(1); }
 }
 @keyframes shine {
