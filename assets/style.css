@@ -685,7 +685,7 @@ img { display: block; }
 }
 .wm-names {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(clamp(150px, 12vw, 200px), 1fr));
   gap: 14px;
   margin-bottom: 32px;
 }
@@ -697,6 +697,7 @@ img { display: block; }
 }
 .wm-name-card {
   position: relative;
+  min-width: 0;
   border: 1px solid rgba(226, 196, 130, 0.32);
   background:
     linear-gradient(165deg, rgba(244, 227, 178, 0.18), rgba(196, 154, 78, 0.05) 60%, rgba(255,255,255,.02));
@@ -706,6 +707,10 @@ img { display: block; }
   animation: slotPop 0.5s cubic-bezier(.2,1.4,.4,1) both;
 }
 .wm-name-card .n {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: clamp(24px, 2.6vw, 36px);
   font-weight: 900;
   background: linear-gradient(180deg, #fff9e8, #eccf86 65%, #d0a452);
@@ -713,7 +718,29 @@ img { display: block; }
   background-clip: text;
   color: transparent;
 }
-.wm-name-card .d { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.wm-name-card .d {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 6px;
+}
+/* 一轮多人（7 人及以上）时压缩奖品区与卡片密度，避免弹窗超出矮屏 */
+.winner-modal:has(.wm-name-card:nth-child(7)) { padding-top: clamp(18px, 3vh, 36px); padding-bottom: clamp(18px, 3vh, 32px); }
+.winner-modal:has(.wm-name-card:nth-child(7)) .wm-prize img {
+  width: clamp(72px, 9vh, 104px);
+  height: clamp(72px, 9vh, 104px);
+  margin-bottom: 10px;
+  padding: 7px;
+}
+.winner-modal:has(.wm-name-card:nth-child(7)) .wm-prize-level { margin-bottom: 4px; }
+.winner-modal:has(.wm-name-card:nth-child(7)) .wm-congrats { margin: 12px 0; }
+.wm-names:has(.wm-name-card:nth-child(7)) { gap: 10px; margin-bottom: 20px; }
+.wm-names:has(.wm-name-card:nth-child(7)) .wm-name-card { padding: 12px 10px; }
+.wm-names:has(.wm-name-card:nth-child(7)) .wm-name-card .n { font-size: clamp(18px, min(1.7vw, 3vh), 26px); }
+.wm-names:has(.wm-name-card:nth-child(7)) .wm-name-card .d { margin-top: 3px; font-size: 12px; }
 
 .gold-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;

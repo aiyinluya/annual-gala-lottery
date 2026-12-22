@@ -518,7 +518,14 @@
     $('stage-view').hidden = admin;
     document.body.dataset.view = admin ? 'admin' : 'stage';
     if (admin && window.Admin) window.Admin.activate();
-    if (!admin) renderAll();
+    if (!admin) {
+      // 从控制台返回时若处于空闲，清掉上一轮槽位（可能已在控制台被撤销/重置），避免展示作废结果
+      if (phase === 'idle') {
+        $('slots-grid').innerHTML = '';
+        $('stage-placeholder').style.display = '';
+      }
+      renderAll();
+    }
   }
 
   window.addEventListener('hashchange', applyRoute);

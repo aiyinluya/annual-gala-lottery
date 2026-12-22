@@ -248,8 +248,8 @@
       empId: emp.id,
       empName: emp.name,
       empNo: emp.empNo || '',
-      dept: emp.dept || '',
-      forced: !!(forcedEmp && emp.id === forcedEmp.id)
+      dept: emp.dept || ''
+      // 注意：不持久化“是否指定中奖”等任何标记，避免备份/导出泄露安排
     }));
     state.winners.push(...records);
     save();
