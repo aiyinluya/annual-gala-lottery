@@ -139,11 +139,12 @@ img { display: block; }
   position: relative;
   z-index: 10;
   flex: 0 0 auto;
-  height: clamp(60px, 8vh, 92px);
+  height: clamp(68px, 9.4vh, 108px);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 0 clamp(20px, 3vw, 48px);
+  /* 顶部预留安全区，避免全屏/LED 过扫描时标题与图标贴边 */
+  padding: clamp(12px, 2vh, 22px) clamp(20px, 3vw, 48px) 0;
 }
 
 .stage-title {
@@ -253,7 +254,8 @@ img { display: block; }
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   align-items: center;
-  padding: clamp(6px, 1.4vh, 22px) clamp(24px, 4vw, 64px) clamp(10px, 2.2vh, 30px);
+  /* 底部留白加大，主按钮不再沉底；上下间距随屏高缩放 */
+  padding: clamp(10px, 1.8vh, 26px) clamp(24px, 4vw, 64px) clamp(22px, 3.8vh, 52px);
   gap: clamp(6px, 1.4vh, 16px);
 }
 
