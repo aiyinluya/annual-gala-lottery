@@ -142,6 +142,19 @@
     label.textContent = '开始抽奖';
   }
 
+  // 全部抽完时，在底部提示如何重新开始（危险操作仍放在控制台，避免现场误触）
+  function updateDrawHint() {
+    const hint = $('draw-hint');
+    if (!hint) return;
+    const fullyDrawn = S().prizes.length > 0 &&
+      S().prizes.every((x) => Store.prizeWonCount(x.id) >= x.qty);
+    if (phase === 'idle' && S().winners.length > 0 && fullyDrawn) {
+      hint.textContent = '全部奖项已抽完 · 如需重抽，到控制台「中奖记录」点「重新开始」';
+    } else {
+      hint.textContent = '空格键 开始 / 停止';
+    }
+  }
+
   function renderDrawer() {
     const box = $('winner-drawer-list');
     const winners = S().winners;
@@ -172,6 +185,7 @@
     renderRail();
     renderShowcase();
     renderButton();
+    updateDrawHint();
     renderDrawer();
   }
 

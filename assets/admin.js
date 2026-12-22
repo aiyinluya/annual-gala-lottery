@@ -299,6 +299,21 @@
     }
   }
 
+  // 清空中奖记录、重新开始（设置页与中奖记录页共用）
+  async function resetWinnersWithConfirm() {
+    if (!S().winners.length) { UI.toast('当前没有中奖记录'); return; }
+    const ok = await UI.confirm({
+      title: '重新开始抽奖？',
+      text: '将清空全部中奖记录、轮次归零，所有人恢复抽奖资格；员工名单、奖品和「不参与」设置保留。建议先导出中奖 Excel 留档，此操作不可撤销。',
+      danger: true,
+      okText: '清空并重新开始'
+    });
+    if (!ok) return;
+    Store.resetWinners();
+    renderAll();
+    UI.toast('已清空记录，可以重新抽奖', 'success');
+  }
+
   function bindSettings() {
     let t;
     $('set-title').addEventListener('input', (e) => {
@@ -322,14 +337,7 @@
       }
     });
 
-    $('btn-reset-winners').addEventListener('click', async () => {
-      if (!S().winners.length) { UI.toast('当前没有中奖记录'); return; }
-      if (await UI.confirm({ title: '重置中奖记录', text: '将清空全部中奖记录并恢复所有人的抽奖资格，名单和奖品保留。此操作不可恢复！', danger: true, okText: '全部清空' })) {
-        Store.resetWinners();
-        renderAll();
-        UI.toast('中奖记录已重置', 'success');
-      }
-    });
+    $('btn-reset-winners').addEventListener('click', resetWinnersWithConfirm);
 
     $('btn-restore-demo').addEventListener('click', async () => {
       if (await UI.confirm({ title: '恢复示例数据', text: '将用内置示例名单、奖品覆盖当前全部数据（含中奖记录）。确定继续？', danger: true, okText: '覆盖恢复' })) {
@@ -421,6 +429,8 @@
         UI.toast(e.message, 'error');
       }
     });
+    const restartBtn = $('btn-restart');
+    if (restartBtn) restartBtn.addEventListener('click', resetWinnersWithConfirm);
   }
 
   /* ---------------- 中奖安排（指定中奖人） ---------------- */
