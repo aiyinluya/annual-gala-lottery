@@ -38,7 +38,8 @@
         empNo: e.empNo || '',
         name: e.name,
         dept: e.dept || '',
-        note: e.note || ''
+        note: e.note || '',
+        active: e.active === false ? false : true
       })),
       prizes: (DEFAULT.prizes || []).map((p) => ({
         id: uid('prize'),
@@ -68,6 +69,10 @@
       const merged = Object.assign({}, base, parsed);
       merged.fixed = Object.assign({}, base.fixed, parsed.fixed || {});
       if (!Array.isArray(merged.employees)) merged.employees = [];
+      // 旧版本数据没有 active 字段，默认全部参与
+      merged.employees = merged.employees.map((e) => Object.assign({ active: true }, e, {
+        active: e.active === false ? false : true
+      }));
       if (!Array.isArray(merged.prizes)) merged.prizes = [];
       if (!Array.isArray(merged.winners)) merged.winners = [];
       return merged;
@@ -143,6 +148,7 @@
     const reserveForOther = lockedReserve && (!fixedPrize || fixedPrize.id !== prizeId);
 
     return state.employees.filter((e) => {
+      if (e.active === false) return false; // 标记为不参与（领导/工作人员/请假等）
       if (wonIds.has(e.id)) return false;
       if (reserveForOther && (e.id === f.empId || e.name === f.empName)) return false;
       return true;
@@ -190,6 +196,8 @@
       const emp = resolveFixedEmployee();
       if (!emp) {
         warning = '指定的中奖人已不在名单中，本轮按随机抽取。';
+      } else if (emp.active === false) {
+        warning = `指定中奖人「${emp.name}」当前为不参与状态，本轮按随机抽取。`;
       } else if (state.excludeWon && employeeWon(emp.id)) {
         warning = `指定中奖人「${emp.name}」已有中奖记录，本轮按随机抽取。`;
       } else {
@@ -274,6 +282,7 @@
       exist.name = emp.name;
       exist.dept = emp.dept || exist.dept;
       if (emp.empNo) exist.empNo = emp.empNo;
+      if (emp.active !== undefined) exist.active = emp.active !== false;
       return 'updated';
     }
     state.employees.push({
@@ -281,9 +290,17 @@
       empNo: emp.empNo || '',
       name: emp.name,
       dept: emp.dept || '',
-      note: emp.note || ''
+      note: emp.note || '',
+      active: emp.active === false ? false : true
     });
     return 'added';
+  }
+
+  function setEmployeeActive(id, active) {
+    const emp = state.employees.find((e) => e.id === id);
+    if (!emp) return;
+    emp.active = !!active;
+    save();
   }
 
   function deleteEmployee(id) {
@@ -326,6 +343,17 @@
       if (idx >= 0) return idx;
     }
     return -1;
+  }
+
+  // 参与状态列：留空默认参与；出现“不参与/离职/请假/工作人员”等视为不参与
+  function parseActiveValue(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    if (!s) return true;
+    const inactiveHints = [
+      '不参与', '不参加', '不抽奖', '不进入', '排除', '回避', '离职', '请假',
+      '缺席', '外派', '嘉宾', '工作人员', '主持', '否', 'false', 'inactive', 'exclude', 'no'
+    ];
+    return !inactiveHints.some((k) => s.includes(k.toLowerCase()));
   }
 
   function pickSheet(wb, keywords) {
@@ -372,23 +400,27 @@
     const cName = matchColumn(headers, ['姓名', '名字', '员工姓名', 'name']);
     const cDept = matchColumn(headers, ['部门', '中心', '团队', 'department', 'dept']);
     const cNote = matchColumn(headers, ['备注', '说明', 'note']);
+    const cActive = matchColumn(headers, ['参与状态', '抽奖资格', '是否参与', '参与抽奖', '资格状态', '是否抽奖']);
     if (cName < 0) throw new Error('未找到「姓名」列，请使用标准模板');
 
-    let added = 0, updated = 0, skipped = 0;
+    let added = 0, updated = 0, skipped = 0, inactive = 0;
     for (let r = hIdx + 1; r < rows.length; r++) {
       const row = rows[r] || [];
       const name = String(row[cName] || '').trim();
       if (!name) { skipped++; continue; }
+      const active = cActive >= 0 ? parseActiveValue(row[cActive]) : undefined;
+      if (active === false) inactive++;
       const result = upsertEmployee({
         empNo: cNo >= 0 ? String(row[cNo] || '').trim() : '',
         name,
         dept: cDept >= 0 ? String(row[cDept] || '').trim() : '',
-        note: cNote >= 0 ? String(row[cNote] || '').trim() : ''
+        note: cNote >= 0 ? String(row[cNote] || '').trim() : '',
+        active
       });
       if (result === 'added') added++; else updated++;
     }
     save();
-    return { added, updated, skipped, total: state.employees.length };
+    return { added, updated, skipped, inactive, total: state.employees.length };
   }
 
   /** 从 xlsx 压缩包中提取嵌入图片，返回 { 工作表名: { 行号(0基): dataURL } } */
@@ -639,7 +671,7 @@
     subscribe, save, saveNow, resetAll,
     prizeWonCount, employeeWon, resolveFixedPrize, resolveFixedEmployee, candidatePool,
     drawRound, pickBagPrize, undoLastRound, resetWinners,
-    upsertEmployee, deleteEmployee, addPrize, deletePrize,
+    upsertEmployee, setEmployeeActive, deleteEmployee, addPrize, deletePrize,
     updateSettings, saveFixed,
     importEmployees, importPrizes, exportWinners
   };

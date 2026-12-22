@@ -37,9 +37,11 @@
   function renderOverview() {
     const s = S();
     const won = s.winners.length;
+    const inactive = s.employees.filter((e) => e.active === false).length;
+    const activeCount = s.employees.length - inactive;
     const remainPrizes = s.prizes.reduce((sum, p) => sum + Math.max(0, p.qty - Store.prizeWonCount(p.id)), 0);
     $('overview-strip').innerHTML = `
-      <div class="stat-card"><div class="num">${s.employees.length}</div><div class="lbl">参与员工</div></div>
+      <div class="stat-card"><div class="num">${activeCount}</div><div class="lbl">参与抽奖人数${inactive ? `（${inactive} 人不参与）` : ''}</div></div>
       <div class="stat-card"><div class="num">${s.prizes.length}</div><div class="lbl">奖项种类</div></div>
       <div class="stat-card"><div class="num">${won}</div><div class="lbl">已中奖人次</div></div>
       <div class="stat-card"><div class="num">${remainPrizes}</div><div class="lbl">剩余奖品份数</div></div>`;
@@ -63,7 +65,7 @@
       setResult('result-employees', '正在解析…');
       try {
         const r = await Store.importEmployees(file);
-        setResult('result-employees', `导入完成：新增 ${r.added} 人，更新 ${r.updated} 人${r.skipped ? `，跳过空行 ${r.skipped}` : ''}，当前共 ${r.total} 人。`);
+        setResult('result-employees', `导入完成：新增 ${r.added} 人，更新 ${r.updated} 人${r.skipped ? `，跳过空行 ${r.skipped}` : ''}${r.inactive ? `，${r.inactive} 人标记为不参与` : ''}，当前共 ${r.total} 人。`);
         renderAll();
       } catch (err) {
         setResult('result-employees', '导入失败：' + err.message, true);
@@ -114,18 +116,25 @@
     const wonIds = new Set(s.winners.map((w) => w.empId));
     const tbody = $('emp-tbody');
     if (!list.length) {
-      tbody.innerHTML = `<tr class="empty-row"><td colspan="5">${s.employees.length ? '没有匹配的员工' : '暂无数据，请先导入员工名单'}</td></tr>`;
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${s.employees.length ? '没有匹配的员工' : '暂无数据，请先导入员工名单'}</td></tr>`;
       return;
     }
-    tbody.innerHTML = list.slice(0, 500).map((e) => `
-      <tr data-id="${e.id}">
+    tbody.innerHTML = list.slice(0, 500).map((e) => {
+      const inactive = e.active === false;
+      return `
+      <tr data-id="${e.id}"${inactive ? ' class="row-inactive"' : ''}>
         <td class="muted">${esc(e.empNo) || '—'}</td>
         <td><b>${esc(e.name)}</b></td>
         <td>${esc(e.dept) || '—'}</td>
         <td>${wonIds.has(e.id) ? '<span class="tag-won">已中奖</span>' : '<span class="tag-idle">未中奖</span>'}</td>
+        <td><button class="elig-toggle ${inactive ? 'off' : 'on'}" data-act="toggle-elig"
+          title="${inactive ? '点击恢复为参与抽奖' : '点击设为不参与（领导/工作人员等）'}">
+          ${inactive ? '不参与' : '参与中'}
+        </button></td>
         <td><button class="row-del" data-act="del">删除</button></td>
-      </tr>`).join('') +
-      (list.length > 500 ? `<tr><td colspan="5" class="muted" style="text-align:center">仅显示前 500 条，可搜索筛选</td></tr>` : '');
+      </tr>`;
+    }).join('') +
+      (list.length > 500 ? `<tr><td colspan="6" class="muted" style="text-align:center">仅显示前 500 条，可搜索筛选</td></tr>` : '');
 
     tbody.querySelectorAll('button[data-act="del"]').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -135,6 +144,16 @@
           Store.deleteEmployee(id);
           renderAll();
         }
+      });
+    });
+
+    tbody.querySelectorAll('button[data-act="toggle-elig"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.closest('tr').dataset.id;
+        const emp = s.employees.find((x) => x.id === id);
+        if (!emp) return;
+        Store.setEmployeeActive(id, emp.active === false);
+        renderAll();
       });
     });
   }
@@ -149,7 +168,8 @@
       Store.upsertEmployee({
         empNo: f.empNo.value.trim(),
         name,
-        dept: f.dept.value.trim()
+        dept: f.dept.value.trim(),
+        active: f.active.value !== '0'
       });
       f.reset();
       UI.toast('已添加', 'success');

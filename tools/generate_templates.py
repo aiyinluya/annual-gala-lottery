@@ -91,22 +91,23 @@ def build_employee_xlsx(employees):
     wb = Workbook()
     ws = wb.active
     ws.title = "员工名单"
-    headers = ["工号", "姓名", "部门", "备注"]
-    widths = [14, 14, 18, 24]
+    headers = ["工号", "姓名", "部门", "参与状态", "备注"]
+    widths = [14, 14, 18, 12, 24]
     for i, (h, w) in enumerate(zip(headers, widths), start=1):
         ws.cell(row=1, column=i, value=h)
         ws.column_dimensions[get_column_letter(i)].width = w
     style_header(ws, len(headers))
     for r, p in enumerate(employees, start=2):
-        ws.append([p["empNo"], p["name"], p["dept"], p["note"]])
+        ws.append([p["empNo"], p["name"], p["dept"], "参与", p["note"]])
     style_body(ws, len(employees), len(headers))
     ws.freeze_panes = "A2"
     add_guide_sheet(wb, "员工名单填写说明", [
         "1. 第一行为表头，请勿删除；系统可识别「工号/编号/员工编号」「姓名/名字」「部门/中心/团队」等常见表头别名。",
         "2. 姓名为必填项；工号建议唯一，重复工号再次导入时按更新处理。",
-        "3. 部门、备注可留空；不要合并单元格、不要在名单中间插入空行。",
-        "4. 支持 .xlsx / .xls / .csv 格式；CSV 请使用 UTF-8 编码。",
-        "5. 本文件中的 108 条数据均为程序生成的示例，可整行删除后替换为真实名单。",
+        "3. 「参与状态」填“参与”或“不参与”，留空默认参与；领导、主持人、工作人员、请假或外派人员可填“不参与”，也可直接填“否/离职/请假/工作人员”等。",
+        "4. 部门、备注可留空；不要合并单元格、不要在名单中间插入空行。",
+        "5. 支持 .xlsx / .xls / .csv 格式；CSV 请使用 UTF-8 编码。",
+        "6. 本文件中的 108 条数据均为程序生成的示例，可整行删除后替换为真实名单。",
     ])
     out = TPL_DIR / "员工名单模板.xlsx"
     wb.save(out)
